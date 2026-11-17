@@ -1,0 +1,35 @@
+---
+- name: Install nginx
+  ansible.builtin.apt:
+    name: nginx
+    state: present
+    update_cache: true
+
+- name: Create site directory
+  ansible.builtin.file:
+    path: "/var/www/{{ item }}"
+    state: directory
+    mode: '0755'
+  loop: "{{ sites }}"
+
+- name: Deploy site config
+  ansible.builtin.template:
+    src: site.conf.j2
+    dest: "/etc/nginx/sites-available/{{ item }}.conf"
+    mode: '0644'
+  loop: "{{ sites }}"
+  notify: Restart nginx
+
+- name: Deploy index.html
+  ansible.builtin.template:
+    src: index.html.j2
+    dest: "/var/www/{{ item }}/index.html"
+    mode: '0644'
+  loop: "{{ sites }}"
+
+- name: Enable site
+  ansible.builtin.file:
+    src: "/etc/nginx/sites-available/{{ item }}.conf"
+    dest: "/etc/nginx/sites-enabled/{{ item }}.conf"
+    state: link
+  loop: "{{ sites }}"
